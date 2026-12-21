@@ -1,6 +1,6 @@
 import * as Joi from 'joi';
 
-const TEN_GIB = 10 * 1024 * 1024 * 1024;
+const TEN_GB = 10_000_000_000;
 const MIN_MULTIPART_PART_SIZE = 5 * 1024 * 1024;
 const MAX_MULTIPART_PART_SIZE = 5 * 1024 * 1024 * 1024;
 export const envValidationSchema = Joi.object({
@@ -68,7 +68,7 @@ export const envValidationSchema = Joi.object({
     .default(900),
 
   // Upload and media processing limits
-  VIDEO_MAX_SIZE_BYTES: Joi.number().integer().min(1).max(TEN_GIB).default(TEN_GIB),
+  VIDEO_MAX_SIZE_BYTES: Joi.number().integer().min(1).max(TEN_GB).default(TEN_GB),
   VIDEO_MULTIPART_PART_SIZE_BYTES: Joi.number()
     .integer()
     .min(MIN_MULTIPART_PART_SIZE)
