@@ -14,8 +14,8 @@ The repository's preferred Context7 lookup was not available in the connected to
 
 | Dependency | Purpose | Version / compatibility guidance | Official reference |
 |---|---|---|---|
-| `@nestjs/bullmq` | NestJS module, queue registration and processors | Use the 11.x line for this NestJS 11 application; latest 11.x release observed: 11.0.5. Do not use 12.x: that release line aligns with Nest 12 and introduces ESM packaging changes. | https://docs.bullmq.io/guide/nestjs/ ; https://github.com/nestjs/bull/releases |
-| `bullmq` | Redis-backed queue implementation | Use a BullMQ version supported by `@nestjs/bullmq@11.0.5`; verify peer compatibility at install time. BullMQ 5.x is the conservative baseline; 11.0.5 release notes also mention BullMQ v6 support. | https://docs.bullmq.io/ |
+| `@nestjs/bullmq` | NestJS module, queue registration and processors | Pin `11.0.5` for this NestJS 11 application. The 12.x line aligns with Nest 12 and has a different ESM packaging baseline. | https://docs.bullmq.io/guide/nestjs/ ; https://github.com/nestjs/bull/releases |
+| `bullmq` | Redis-backed queue implementation | Use BullMQ `^6.3.4`; `@nestjs/bullmq@11.0.5` explicitly supports BullMQ v6. Confirm actual resolution in the lockfile/container install. | https://docs.bullmq.io/ |
 | `@aws-sdk/client-s3` | S3 operations: multipart create/upload-part/complete/abort, HeadObject, GetObject, DeleteObject | AWS SDK for JavaScript v3 modular client. Keep all AWS SDK v3 packages on a compatible release set. | https://docs.aws.amazon.com/sdk-for-javascript/v3/developer-guide/javascript_s3_code_examples.html |
 | `@aws-sdk/s3-request-presigner` | Generate short-lived presigned URLs for UploadPart and GetObject | AWS SDK for JavaScript v3 package. | https://docs.aws.amazon.com/AWSJavaScriptSDK/v3/latest/Package/-aws-sdk-s3-request-presigner/ |
 | `ioredis` | Redis connection client, only if direct client access is needed beyond BullMQ configuration | BullMQ uses Redis; prefer the connection conventions documented by BullMQ/Nest integration and avoid a second independently configured client unless needed. | https://docs.bullmq.io/guide/connections |
@@ -25,7 +25,7 @@ The repository's preferred Context7 lookup was not available in the connected to
 | Component | Purpose | Guidance | Reference |
 |---|---|---|---|
 | Redis | BullMQ persistence and coordination | Add a persistent Redis service to Compose and use the service DNS name from containers. | https://docs.bullmq.io/guide/connections |
-| MinIO / S3-compatible endpoint | Local object storage for development and tests | The assignment explicitly requires MinIO locally. Important maintenance caveat: MinIO's community edition became source-only and its open-source project was declared end-of-life in September 2025. Do not silently replace the assignment requirement; document the local image/source provenance and use only a trusted, approved build. Production target remains Amazon S3. | https://charts.min.io/ ; https://www.min.io/legal |
+| MinIO AIStor Free / S3-compatible endpoint | Local object storage for development and tests | Use the actively maintained official AIStor container image `quay.io/minio/aistor/minio:latest` under the no-cost single-node Free tier. It requires obtaining and mounting a license file; redistribution is prohibited. The original MinIO OSS codebase is archived/unmaintained, so do not use its legacy image as a maintained dependency. Production target remains Amazon S3. | https://docs.min.io/aistor/installation/container/install/ ; https://www.min.io/pricing ; https://github.com/minio/minio |
 | FFmpeg + ffprobe | Thumbnail generation and media metadata extraction | Install OS binaries in the dedicated worker image; these are not npm dependencies. Pin a reproducible image/package version and verify `ffmpeg -version` and `ffprobe -version` in the worker container. | https://ffmpeg.org/documentation.html |
 
 ## Verified technical constraints relevant to implementation
@@ -51,5 +51,5 @@ The repository's preferred Context7 lookup was not available in the connected to
 
 ## Deferred verification
 
-- Exact `@nestjs/bullmq` / `bullmq` peer dependency resolution must be checked by `npm install` in the repository's `nestjs-api` container.
-- MinIO local runtime availability and licensing/distribution source must be resolved before committing a Compose image reference. The course requirement remains MinIO; no alternative object store is selected here.
+- Exact dependency resolution and lockfile updates must be checked by `npm install` in the repository's `nestjs-api` container.
+- AIStor Free license acquisition is a one-time manual prerequisite. Store the downloaded license at `nestjs-project/minio/minio.license` (ignored by Git) or set `MINIO_LICENSE_PATH` in `.env`. The service is isolated behind the `object-storage` Compose profile until the license exists.
