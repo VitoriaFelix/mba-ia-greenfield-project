@@ -3,8 +3,6 @@ import * as Joi from 'joi';
 const TEN_GIB = 10 * 1024 * 1024 * 1024;
 const MIN_MULTIPART_PART_SIZE = 5 * 1024 * 1024;
 const MAX_MULTIPART_PART_SIZE = 5 * 1024 * 1024 * 1024;
-const isProduction = { is: 'production' };
-
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
     .valid('development', 'production', 'test')
@@ -35,7 +33,7 @@ export const envValidationSchema = Joi.object({
   // S3-compatible object storage. AWS SDK's default credential chain is used
   // in production when explicit credentials are not supplied.
   S3_ENDPOINT: Joi.when('NODE_ENV', {
-    is: isProduction,
+    is: 'production',
     then: Joi.string().uri({ scheme: ['http', 'https'] }).optional(),
     otherwise: Joi.string()
       .uri({ scheme: ['http', 'https'] })
