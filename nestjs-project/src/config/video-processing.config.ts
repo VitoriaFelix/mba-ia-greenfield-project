@@ -1,7 +1,7 @@
 import { registerAs } from '@nestjs/config';
 
 export default registerAs('videoProcessing', () => ({
-  maxSizeBytes: parseInt(process.env.VIDEO_MAX_SIZE_BYTES || '10737418240', 10),
+  maxSizeBytes: parseInt(process.env.VIDEO_MAX_SIZE_BYTES || '10000000000', 10),
   multipartPartSizeBytes: parseInt(
     process.env.VIDEO_MULTIPART_PART_SIZE_BYTES || '67108864',
     10,
