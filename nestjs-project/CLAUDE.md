@@ -159,3 +159,13 @@ NestJS with standard module structure. Source lives in `src/`, compiled output i
 ## REST Conventions
 
 This is a RESTful API. All endpoints must follow standard REST conventions — correct HTTP methods, proper status codes, plural resource nouns, and consistent URL structure. Details are enforced via rules on controller files.
+
+
+## Phase 03 Infrastructure
+
+- Redis is available as the `redis` Compose service with persistent AOF storage and a healthcheck.
+- Local object storage uses MinIO AIStor Free under the `object-storage` Compose profile. AIStor Free is a no-cost, single-node tier but requires a license file. Obtain it from https://www.min.io/pricing and place it at `./minio/minio.license` (or set `MINIO_LICENSE_PATH` in `.env`). Never commit the license.
+- Start object storage explicitly with `docker compose --profile object-storage up -d minio`. After installing dependencies in `nestjs-api`, initialize the bucket with `docker compose --profile object-storage run --rm minio-init`.
+- The worker image is `Dockerfile.worker`; it contains FFmpeg and ffprobe. Its Compose service is profile-gated until SI-03.5 adds the worker entrypoint.
+- New Redis, S3, upload, worker and outbox variables are validated in `src/config/env.validation.ts` and exposed through namespaced config factories.
+- Keep local license files and real credentials out of version control. The defaults in `.env.example` are local-development-only placeholders; production can use the AWS SDK default credential chain / IAM roles.
