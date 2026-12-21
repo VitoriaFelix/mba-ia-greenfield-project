@@ -7,6 +7,7 @@ services:
       - "3000:3000"
     volumes:
       - .:/home/node/app
+      - node_modules:/home/node/app/node_modules
     depends_on:
       db:
         condition: service_healthy
@@ -109,3 +110,4 @@ services:
 volumes:
   redis-data:
   minio-data:
+  node_modules:
