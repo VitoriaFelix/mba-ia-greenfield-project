@@ -3,6 +3,7 @@ import * as Joi from 'joi';
 const TEN_GIB = 10 * 1024 * 1024 * 1024;
 const MIN_MULTIPART_PART_SIZE = 5 * 1024 * 1024;
 const MAX_MULTIPART_PART_SIZE = 5 * 1024 * 1024 * 1024;
+const isProduction = { is: 'production' };
 
 export const envValidationSchema = Joi.object({
   NODE_ENV: Joi.string()
@@ -31,19 +32,42 @@ export const envValidationSchema = Joi.object({
   REDIS_PORT: Joi.number().port().default(6379),
   REDIS_PASSWORD: Joi.string().allow('').optional(),
 
-  // S3-compatible object storage
-  S3_ENDPOINT: Joi.string().uri({ scheme: ['http', 'https'] }).default('http://minio:9000'),
+  // S3-compatible object storage. AWS SDK's default credential chain is used
+  // in production when explicit credentials are not supplied.
+  S3_ENDPOINT: Joi.when('NODE_ENV', {
+    is: isProduction,
+    then: Joi.string().uri({ scheme: ['http', 'https'] }).optional(),
+    otherwise: Joi.string()
+      .uri({ scheme: ['http', 'https'] })
+      .default('http://minio:9000'),
+  }),
   S3_PUBLIC_ENDPOINT: Joi.string()
     .uri({ scheme: ['http', 'https'] })
-    .default('http://localhost:9000'),
+    .optional(),
   S3_REGION: Joi.string().default('us-east-1'),
-  S3_ACCESS_KEY_ID: Joi.string().min(3).default('streamtube'),
-  S3_SECRET_ACCESS_KEY: Joi.string().min(16).default('streamtube-local-secret'),
+  S3_ACCESS_KEY_ID: Joi.when('NODE_ENV', {
+    is: isProduction,
+    then: Joi.string().min(3).optional(),
+    otherwise: Joi.string().min(3).default('streamtube'),
+  }),
+  S3_SECRET_ACCESS_KEY: Joi.when('NODE_ENV', {
+    is: isProduction,
+    then: Joi.string().min(16).optional(),
+    otherwise: Joi.string().min(16).default('streamtube-local-secret'),
+  }),
   S3_BUCKET: Joi.string()
     .pattern(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/)
     .default('streamtube-videos'),
-  S3_FORCE_PATH_STYLE: Joi.boolean().default(true),
-  S3_PRESIGNED_URL_EXPIRES_SECONDS: Joi.number().integer().min(60).max(3600).default(900),
+  S3_FORCE_PATH_STYLE: Joi.when('NODE_ENV', {
+    is: isProduction,
+    then: Joi.boolean().default(false),
+    otherwise: Joi.boolean().default(true),
+  }),
+  S3_PRESIGNED_URL_EXPIRES_SECONDS: Joi.number()
+    .integer()
+    .min(60)
+    .max(3600)
+    .default(900),
 
   // Upload and media processing limits
   VIDEO_MAX_SIZE_BYTES: Joi.number().integer().min(1).max(TEN_GIB).default(TEN_GIB),
