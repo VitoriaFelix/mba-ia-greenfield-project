@@ -5,7 +5,9 @@ export default registerAs('storage', () => ({
     process.env.S3_ENDPOINT ||
     (process.env.NODE_ENV === 'production' ? undefined : 'http://minio:9000'),
   publicEndpoint:
-    process.env.S3_PUBLIC_ENDPOINT || process.env.S3_ENDPOINT || 'http://localhost:9000',
+    process.env.S3_PUBLIC_ENDPOINT ||
+    process.env.S3_ENDPOINT ||
+    (process.env.NODE_ENV === 'production' ? undefined : 'http://localhost:9000'),
   region: process.env.S3_REGION || 'us-east-1',
   credentials:
     process.env.S3_ACCESS_KEY_ID && process.env.S3_SECRET_ACCESS_KEY
