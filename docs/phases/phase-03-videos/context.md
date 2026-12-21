@@ -2,17 +2,17 @@
 kind: phase
 name: phase-03-videos
 sources_mtime:
-  docs/project-plan.md: "2026-08-07T16:50:52Z"
-  docs/decisions/technical-decisions-phase-01-configuracao-base.md: "2026-08-07T16:50:52Z"
-  docs/decisions/technical-decisions-phase-02-auth.md: "2026-08-07T16:50:52Z"
-  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-21T00:00:00Z"
-  docs/phases/phase-02-auth/context.md: "2026-08-07T16:50:52Z"
-  docs/phases/phase-02-auth/phase-02-auth.md: "2026-08-07T16:50:52Z"
-  docs/phases/phase-02-auth/progress.md: "2026-08-07T16:50:52Z"
-  CLAUDE.md: "2026-08-07T16:50:52Z"
-  nestjs-project/CLAUDE.md: "2026-08-07T16:50:52Z"
-  nestjs-project/compose.yaml: "2026-08-07T16:50:52Z"
-  nestjs-project/package.json: "2026-08-07T16:50:52Z"
+  docs/project-plan.md: "2026-12-21T23:45:34.7018030Z"
+  docs/decisions/technical-decisions-phase-01-configuracao-base.md: "2026-12-21T23:45:34.6826835Z"
+  docs/decisions/technical-decisions-phase-02-auth.md: "2026-12-21T23:45:34.6840990Z"
+  docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-21T23:45:34.6851047Z"
+  docs/phases/phase-02-auth/context.md: "2026-12-21T23:45:34.6988008Z"
+  docs/phases/phase-02-auth/phase-02-auth.md: "2026-12-21T23:45:34.6998011Z"
+  docs/phases/phase-02-auth/progress.md: "2026-12-21T23:45:34.6998011Z"
+  CLAUDE.md: "2026-12-21T23:45:34.5270009Z"
+  nestjs-project/CLAUDE.md: "2026-12-21T23:45:34.7188006Z"
+  nestjs-project/compose.yaml: "2026-12-21T23:45:34.7208005Z"
+  nestjs-project/package.json: "2026-12-21T23:45:34.7248459Z"
 ---
 
 # phase-03-videos — Context
@@ -73,7 +73,8 @@ sources_mtime:
 | phase-03-videos/TD-02 | technical-decisions-phase-03-videos.md | Cross-layer | Large upload strategy | decided | Direct multipart upload to S3/MinIO with presigned URLs | @aws-sdk/client-s3, @aws-sdk/s3-request-presigner |
 | phase-03-videos/TD-03 | technical-decisions-phase-03-videos.md | Backend / Infra | Worker and media processing | decided | Separate NestJS worker container with FFmpeg/ffprobe | ffmpeg, ffprobe |
 | phase-03-videos/TD-04 | technical-decisions-phase-03-videos.md | Backend / Cross-layer | Streaming and download | decided | Short-lived presigned GET URLs; object storage serves Range requests | @aws-sdk/client-s3, @aws-sdk/s3-request-presigner |
-| phase-03-videos/TD-05 | technical-decisions-phase-03-videos.md | Backend | Public ID and lifecycle | decided | UUID public ID; DRAFT → PROCESSING → READY / FAILED | — |\n| phase-03-videos/TD-06 | technical-decisions-phase-03-videos.md | Backend | DB-to-queue consistency | decided | Transactional Outbox + BullMQ dispatcher | TypeORM, @nestjs/bullmq, bullmq |
+| phase-03-videos/TD-05 | technical-decisions-phase-03-videos.md | Backend | Public ID and lifecycle | decided | UUID public ID; DRAFT → PROCESSING → READY / FAILED | — |
+| phase-03-videos/TD-06 | technical-decisions-phase-03-videos.md | Backend | DB-to-queue consistency | decided | Transactional Outbox + BullMQ dispatcher | TypeORM, @nestjs/bullmq, bullmq |
 
 ## Capability Coverage
 
@@ -123,7 +124,15 @@ sources_mtime:
 
 **Libraries:** `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`.
 
-### phase-03-videos/TD-06 — Transactional Outbox\n\n**Recommendation:** Persist the video state transition and a pending outbox event in the same PostgreSQL transaction. A dispatcher publishes pending events to BullMQ and marks them published. Retries use stable event/video identifiers; duplicate delivery is safe because the worker checks the persisted video state and is idempotent.\n\n**Decision:** Transactional Outbox in PostgreSQL with a BullMQ dispatcher.\n\n**Libraries:** TypeORM (existing), `@nestjs/bullmq`, `bullmq`.\n\n### phase-03-videos/TD-05 — UUID public identifier and status lifecycle
+### phase-03-videos/TD-06 — Transactional Outbox
+
+**Recommendation:** Persist the video state transition and a pending outbox event in the same PostgreSQL transaction. A dispatcher publishes pending events to BullMQ and marks them published. Retries use stable event/video identifiers; duplicate delivery is safe because the worker checks the persisted video state and is idempotent.
+
+**Decision:** Transactional Outbox in PostgreSQL with a BullMQ dispatcher.
+
+**Libraries:** TypeORM (existing), `@nestjs/bullmq`, `bullmq`.
+
+### phase-03-videos/TD-05 — UUID public identifier and status lifecycle
 
 **Recommendation:** Generate a UUID public identifier before upload and enforce a UNIQUE constraint. Persist states DRAFT, PROCESSING, READY and FAILED. A completed multipart upload triggers a deterministic processing job. Duplicate completion requests must be safe. After bounded retries, persist FAILED and a safe failure code/message; do not expose stack traces. Incomplete multipart uploads need cleanup/abort handling.
 
