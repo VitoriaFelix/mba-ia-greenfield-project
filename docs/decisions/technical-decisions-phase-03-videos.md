@@ -204,6 +204,43 @@ Gerar URL a partir do título e acrescentar sufixo quando houver colisão.
 
 ---
 
+
+---
+
+## TD-06: Consistência entre persistência do vídeo e publicação do job
+
+**Scope:** Backend
+
+**Capability:** Serviço de processamento em segundo plano (filas); Processamento automático do vídeo após upload
+
+**Context:** Ao concluir o multipart upload, a aplicação precisa persistir o novo estado do vídeo e publicar um job no Redis. PostgreSQL e Redis não participam da mesma transação. Se a API cair entre o commit no banco e o publish, o vídeo pode ficar em PROCESSING sem job; se publicar antes do commit, o worker pode receber um job para um estado que não foi persistido.
+
+**Options:**
+
+### Option A: Publicação direta após atualizar o vídeo
+
+Atualizar o vídeo no PostgreSQL e chamar `Queue.add()` logo depois. Em caso de falha, permitir que o cliente repita a conclusão.
+
+- **Pros:** Implementação simples e poucos componentes.
+- **Cons:** A janela entre commit e publish continua existindo; retry do cliente não resolve queda definitiva após o commit; exige reconciliação adicional para encontrar vídeos sem job.
+
+### Option B: Transactional Outbox no PostgreSQL
+
+Na mesma transação que altera o vídeo para PROCESSING, gravar um evento pendente em uma tabela outbox. Um dispatcher publica eventos pendentes no BullMQ e marca cada evento como publicado. A publicação é idempotente por eventId/videoId; o worker também é idempotente.
+
+- **Pros:** O estado do vídeo e a intenção de publicar o job são persistidos atomicamente; falhas do Redis não perdem o trabalho; eventos podem ser republicados após recuperação.
+- **Cons:** Adiciona tabela, dispatcher e política de retry/limpeza; entrega continua sendo at-least-once, então consumidor deve ser idempotente.
+
+**Recommendation:** Option B. A operação envolve gravação em dois sistemas sem transação distribuída. O Outbox evita a janela de dual-write e permite recuperar a publicação após indisponibilidade do Redis. O dispatcher pode executar no processo da API como provider dedicado; o processamento de mídia continua isolado no container worker.
+
+**Decision:** B (Transactional Outbox no PostgreSQL + dispatcher para BullMQ).
+
+**Libraries:** TypeORM já existente; `@nestjs/bullmq` e `bullmq` para publicação/consumo.
+
+**Official reference:**
+- AWS Prescriptive Guidance — Transactional outbox pattern: https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html
+
+
 ## Decisions Summary
 
 | ID | Decision | Choice |
@@ -213,6 +250,7 @@ Gerar URL a partir do título e acrescentar sufixo quando houver colisão.
 | TD-03 | Worker and media processing | Separate NestJS worker container + FFmpeg/ffprobe |
 | TD-04 | Streaming and download | Short-lived presigned GET URLs; storage serves Range requests |
 | TD-05 | Public identifier and status lifecycle | UUID + DRAFT → PROCESSING → READY / FAILED |
+| TD-06 | DB-to-queue consistency | Transactional Outbox + BullMQ dispatcher |
 
 ## Constraints inherited from the project
 
