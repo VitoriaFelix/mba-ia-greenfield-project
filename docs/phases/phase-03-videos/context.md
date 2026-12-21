@@ -73,17 +73,17 @@ sources_mtime:
 | phase-03-videos/TD-02 | technical-decisions-phase-03-videos.md | Cross-layer | Large upload strategy | decided | Direct multipart upload to S3/MinIO with presigned URLs | @aws-sdk/client-s3, @aws-sdk/s3-request-presigner |
 | phase-03-videos/TD-03 | technical-decisions-phase-03-videos.md | Backend / Infra | Worker and media processing | decided | Separate NestJS worker container with FFmpeg/ffprobe | ffmpeg, ffprobe |
 | phase-03-videos/TD-04 | technical-decisions-phase-03-videos.md | Backend / Cross-layer | Streaming and download | decided | Short-lived presigned GET URLs; object storage serves Range requests | @aws-sdk/client-s3, @aws-sdk/s3-request-presigner |
-| phase-03-videos/TD-05 | technical-decisions-phase-03-videos.md | Backend | Public ID and lifecycle | decided | UUID public ID; DRAFT → PROCESSING → READY / FAILED | — |
+| phase-03-videos/TD-05 | technical-decisions-phase-03-videos.md | Backend | Public ID and lifecycle | decided | UUID public ID; DRAFT → PROCESSING → READY / FAILED | — |\n| phase-03-videos/TD-06 | technical-decisions-phase-03-videos.md | Backend | DB-to-queue consistency | decided | Transactional Outbox + BullMQ dispatcher | TypeORM, @nestjs/bullmq, bullmq |
 
 ## Capability Coverage
 
 | Capability | Covered by |
 |------------|------------|
 | Serviço de armazenamento de arquivos (vídeos e thumbnails) | Fixed assignment constraint: S3-compatible storage, MinIO local; TD-02, TD-03, TD-04 |
-| Serviço de processamento em segundo plano (filas) | TD-01, TD-03 |
+| Serviço de processamento em segundo plano (filas) | TD-01, TD-03, TD-06 |
 | Upload de vídeos com suporte a arquivos de até 10GB sem impacto na performance | TD-02 |
 | Pré-cadastro automático do vídeo como rascunho ao iniciar o upload | TD-05, TD-02 |
-| Processamento automático após upload (duração e metadados) | TD-01, TD-03 |
+| Processamento automático após upload (duração e metadados) | TD-01, TD-03, TD-06 |
 | Geração automática de thumbnail a partir de um frame | TD-03 |
 | URL única por vídeo, sem conflito | TD-05 |
 | Reprodução via streaming sem download completo | TD-04 |
@@ -123,7 +123,7 @@ sources_mtime:
 
 **Libraries:** `@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`.
 
-### phase-03-videos/TD-05 — UUID public identifier and status lifecycle
+### phase-03-videos/TD-06 — Transactional Outbox\n\n**Recommendation:** Persist the video state transition and a pending outbox event in the same PostgreSQL transaction. A dispatcher publishes pending events to BullMQ and marks them published. Retries use stable event/video identifiers; duplicate delivery is safe because the worker checks the persisted video state and is idempotent.\n\n**Decision:** Transactional Outbox in PostgreSQL with a BullMQ dispatcher.\n\n**Libraries:** TypeORM (existing), `@nestjs/bullmq`, `bullmq`.\n\n### phase-03-videos/TD-05 — UUID public identifier and status lifecycle
 
 **Recommendation:** Generate a UUID public identifier before upload and enforce a UNIQUE constraint. Persist states DRAFT, PROCESSING, READY and FAILED. A completed multipart upload triggers a deterministic processing job. Duplicate completion requests must be safe. After bounded retries, persist FAILED and a safe failure code/message; do not expose stack traces. Incomplete multipart uploads need cleanup/abort handling.
 
